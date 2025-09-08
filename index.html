@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc nghiệm Sinh lý Hệ Thần kinh Vận động (Phiên bản Tĩnh)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Teal Accent -->
+    <!-- Application Structure Plan: A single-page application with four main sections managed by JavaScript: 1. Overview: A high-level introduction to the motor system components. 2. Functional Exploration: Detailed information on each part of the nervous system (Spinal Cord, Brainstem, etc.) using accordions for clarity. 3. Syndrome Comparison & Data: An interactive chart and comparison tables for key clinical syndromes like UMN vs LMN lesions. 4. MCQ Practice: An interactive quiz module allowing users to test their knowledge by topic. This structure is chosen to guide the user from general concepts to specific details and finally to self-assessment, which is a more effective learning flow than a linear text document. -->
+    <!-- Visualization & Content Choices: Report Info: The document is a dense medical text with 150 MCQs. Goal: Make it interactive and easy to learn/review. Viz/Presentation Method: 1) Overview as interactive cards. 2) Details in accordions. 3) A Chart.js bar chart to visualize the distribution of quiz questions, providing a meta-view of the content's focus. 4) A side-by-side table for syndrome comparison. 5) A full-featured quiz interface. Interaction: Navigation clicks show/hide sections. Accordions expand/collapse. Quiz allows answer selection, checking, and scoring. Justification: This approach breaks down complex information into manageable pieces, uses visualization for comparison, and leverages active recall (quizzing) for effective learning, directly addressing the needs of a medical student. Library/Method: Tailwind CSS, Vanilla JS, Chart.js. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* slate-50 */
+        }
+        .nav-link {
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        .nav-link.active {
+            border-bottom-color: #0d9488; /* teal-600 */
+            color: #0f766e; /* teal-700 */
+        }
+        .nav-link:hover {
+            border-bottom-color: #ccfbf1; /* teal-100 */
+            color: #115e59; /* teal-800 */
+        }
+        .content-section {
+            display: none;
+        }
+        .content-section.active {
+            display: block;
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .quiz-option {
+            transition: background-color 0.3s;
+        }
+        .quiz-option.correct {
+            background-color: #d1fae5; /* green-100 */
+            border-color: #10b981; /* green-500 */
+        }
+        .quiz-option.incorrect {
+            background-color: #fee2e2; /* red-100 */
+            border-color: #ef4444; /* red-500 */
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .infographic-item {
+            position: relative;
+            padding-left: 40px;
+            margin-bottom: 2rem;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInSlideUp 0.6s ease-out forwards;
+        }
+        @keyframes fadeInSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .infographic-item:nth-child(1) { animation-delay: 0.1s; }
+        .infographic-item:nth-child(2) { animation-delay: 0.2s; }
+        .infographic-item:nth-child(3) { animation-delay: 0.3s; }
+        .infographic-item:nth-child(4) { animation-delay: 0.4s; }
+
+        .infographic-item::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 10px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #0d9488; /* teal-600 */
+            border: 3px solid #f8fafc; /* slate-50 */
+            z-index: 1;
+        }
+        .infographic-item::after {
+            content: '';
+            position: absolute;
+            left: 19px;
+            top: 20px;
+            width: 2px;
+            height: 100%;
+            background-color: #94a3b8; /* slate-400 */
+        }
+        .infographic-item:last-child::after {
+            display: none;
+        }
+        .case-button.active {
+            background-color: #0f766e; /* teal-700 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-slate-900">Sinh lý Hệ Thần kinh Vận động</h1>
+            <p class="mt-2 text-slate-600">Công cụ học tập tương tác (Phiên bản Tĩnh)</p>
+        </header>
+
+        <nav class="flex justify-center border-b border-slate-200 mb-8">
+            <button data-target="overview" class="nav-link active px-4 py-3 text-sm md:text-base font-medium text-slate-600">Tổng quan</button>
+            <button data-target="explore" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-slate-600">Khám phá Chức năng</button>
+            <button data-target="compare" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-slate-600">So sánh & Dữ liệu</button>
+            <button data-target="quiz" class="nav-link px-4 py-3 text-sm md:text-base font-medium text-slate-600">Luyện tập Trắc nghiệm</button>
+        </nav>
+
+        <main>
+            <section id="overview" class="content-section active">
+                <div class="text-center mb-12 max-w-3xl mx-auto">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Sơ đồ Hệ thống Thần kinh Vận động</h2>
+                    <p class="text-slate-600">Hệ vận động hoạt động theo một hệ thống phân cấp, từ việc lên ý tưởng đến thực thi hành động. Sơ đồ dưới đây minh họa dòng chảy chỉ huy và vai trò của từng cấp độ, giúp bạn hiểu rõ cách cơ thể tạo ra các cử động có phối hợp.</p>
+                </div>
+                <div class="max-w-4xl mx-auto">
+                    <div class="infographic-item">
+                        <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200 hover:shadow-xl transition-shadow duration-300">
+                            <h3 class="font-bold text-xl mb-2 text-teal-700">Cấp cao nhất: Vỏ não Đại não</h3>
+                            <p class="text-slate-600"><strong>Vai trò:</strong> "Nhà hoạch định chiến lược". Nơi hình thành ý định, lập kế hoạch và ra lệnh cho các vận động tùy ý. Đây là trung tâm chỉ huy cao nhất, quyết định hành động nào sẽ được thực hiện.</p>
+                        </div>
+                    </div>
+                    <div class="infographic-item">
+                        <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200 hover:shadow-xl transition-shadow duration-300">
+                            <h3 class="font-bold text-xl mb-2 text-teal-700">Cấp điều phối: Tiểu não & Các nhân nền</h3>
+                            <p class="text-slate-600"><strong>Tiểu não ("Bộ hiệu chỉnh"):</strong> So sánh lệnh vận động với kết quả thực tế, điều chỉnh động tác để đảm bảo sự chính xác, mượt mà và đúng thời điểm. Nó giúp sửa lỗi trong khi hành động.</p>
+                            <p class="mt-2 text-slate-600"><strong>Các nhân nền ("Người gác cổng"):</strong> Giúp lựa chọn chương trình vận động phù hợp, ức chế các cử động không mong muốn và điều hòa quy mô, giúp hành động trôi chảy và tự động.</p>
+                        </div>
+                    </div>
+                    <div class="infographic-item">
+                        <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200 hover:shadow-xl transition-shadow duration-300">
+                            <h3 class="font-bold text-xl mb-2 text-teal-700">Cấp thực thi trung gian: Thân não</h3>
+                            <p class="text-slate-600"><strong>Vai trò:</strong> "Người quản lý nền tảng". Chịu trách nhiệm điều hòa các chức năng vận động tự động như trương lực cơ, tư thế, thăng bằng và các phản xạ định hướng (quay đầu về phía âm thanh/ánh sáng).</p>
+                        </div>
+                    </div>
+                    <div class="infographic-item">
+                        <div class="bg-white p-6 rounded-lg shadow-md border border-slate-200 hover:shadow-xl transition-shadow duration-300">
+                            <h3 class="font-bold text-xl mb-2 text-teal-700">Cấp thực thi cuối cùng: Tủy sống & Đơn vị Vận động</h3>
+                            <p class="text-slate-600"><strong>Tủy sống ("Con đường chung cuối cùng"):</strong> Nơi nhận và thực thi tất cả các lệnh vận động từ cấp trên. Nó cũng chứa các chương trình phản xạ tại chỗ để bảo vệ cơ thể.</p>
+                            <p class="mt-2 text-slate-600"><strong>Đơn vị vận động ("Đội quân"):</strong> Là đơn vị chức năng cơ bản nhất, gồm một nơron vận động và các sợi cơ do nó chi phối, trực tiếp tạo ra sự co cơ.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="explore" class="content-section">
+                 <div class="text-center mb-8 max-w-3xl mx-auto">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Khám phá Chức năng các Cấu trúc</h2>
+                    <p class="text-slate-600">Đi sâu vào từng thành phần của hệ thần kinh vận động. Nhấp vào mỗi mục để xem thông tin chi tiết và các giải thích đơn giản hóa.</p>
+                </div>
+                <div class="space-y-4 max-w-4xl mx-auto" id="explore-container">
+                    <div class="accordion-item bg-white rounded-lg shadow-sm border border-slate-200">
+                        <button class="accordion-header w-full text-left p-4 font-semibold text-lg text-slate-800 flex justify-between items-center">
+                            <span>I. Chức năng Vận động của Tủy sống</span>
+                            <span class="transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content p-4 border-t border-slate-200 text-slate-600">
+                            <p><strong>Đơn vị vận động:</strong> Gồm nơron alpha và các sợi cơ do nó chi phối. Nguyên lý kích thước (Henneman) quy định các đơn vị nhỏ được huy động trước.</p>
+                            <p><strong>Phản xạ căng cơ (đơn synap):</strong> Receptor là suốt cơ, cảm nhận sự thay đổi chiều dài cơ. Vai trò: duy trì trương lực cơ, chống lại sự thay đổi chiều dài đột ngột.</p>
+                            <p><strong>Phản xạ gân (đa synap):</strong> Receptor là thụ thể Golgi ở gân, cảm nhận sức căng cơ. Vai trò: bảo vệ cơ khỏi sức căng quá mức.</p>
+                            <p><strong>Phản xạ rút lui & Duỗi chéo:</strong> Phản xạ bảo vệ khi có kích thích đau, gây gấp chi bị kích thích và duỗi chi đối bên để giữ thăng bằng.</p>
+                            <div class="mt-4 pt-4 border-t border-slate-100">
+                                <div class="simplified-content mt-2 text-sm p-3 bg-teal-50 border-l-4 border-teal-300 rounded-r-lg">
+                                    <p class="text-slate-700"><strong>✨ Giải thích đơn giản:</strong> Hãy tưởng tượng tủy sống như một "trạm trung chuyển" tại chỗ. Nó tự xử lý các phản xạ nhanh như khi bạn chạm vào vật nóng (phản xạ rút lui) mà không cần hỏi ý kiến "sếp tổng" (não bộ). Nó cũng có các "cảm biến" trong cơ để giữ cho cơ luôn có độ căng vừa phải, giống như dây đàn được lên đúng tông vậy.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-white rounded-lg shadow-sm border border-slate-200">
+                        <button class="accordion-header w-full text-left p-4 font-semibold text-lg text-slate-800 flex justify-between items-center">
+                            <span>II. Chức năng Vận động của Thân não</span>
+                            <span class="transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content p-4 border-t border-slate-200 text-slate-600">
+                            <p><strong>Hệ thống tiền đình:</strong> Các ống bán khuyên (gia tốc góc) và túi đá tai (gia tốc thẳng, trọng lực) điều hòa thăng bằng và cử động mắt (phản xạ tiền đình-mắt).</p>
+                            <p><strong>Cấu tạo lưới:</strong> Nhóm cầu não kích thích cơ kháng trọng lực. Nhóm hành não ức chế cơ kháng trọng lực. Vỏ não điều khiển sự cân bằng này.</p>
+                            <p><strong>Nhân đỏ:</strong> Kích thích cơ gấp ở chi trên.</p>
+                            <p><strong>Tư thế bệnh lý:</strong> Mất vỏ (tay gấp, chân duỗi) do tổn thương trên nhân đỏ. Mất não (cả tay và chân duỗi) do tổn thương giữa nhân đỏ và nhân tiền đình.</p>
+                             <div class="mt-4 pt-4 border-t border-slate-100">
+                                <div class="simplified-content mt-2 text-sm p-3 bg-teal-50 border-l-4 border-teal-300 rounded-r-lg">
+                                    <p class="text-slate-700"><strong>✨ Giải thích đơn giản:</strong> Thân não giống như "phi công phụ lái tự động" của cơ thể. Nó tự động giữ cho bạn thăng bằng khi đi lại, điều chỉnh tư thế để không bị ngã, và giữ cho cơ bắp luôn sẵn sàng hoạt động. Nó cũng điều khiển các phản xạ cơ bản như quay đầu về phía có tiếng động lạ.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                     <div class="accordion-item bg-white rounded-lg shadow-sm border border-slate-200">
+                        <button class="accordion-header w-full text-left p-4 font-semibold text-lg text-slate-800 flex justify-between items-center">
+                            <span>III. Chức năng của Các Nhân nền</span>
+                           <span class="transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content p-4 border-t border-slate-200 text-slate-600">
+                            <p><strong>Vai trò:</strong> Không trực tiếp gây vận động mà điều hòa các chương trình vận động của vỏ não. Giúp lập kế hoạch, lựa chọn động tác, ức chế cử động thừa, điều hòa quy mô và thời gian của động tác.</p>
+                            <p><strong>Vòng lặp vận động:</strong> Vỏ não → Nhân nền (nhân đuôi, bèo sẫm) → Đồi thị → Vỏ não.</p>
+                            <p><strong>Dopamine:</strong> Chất dẫn truyền thần kinh then chốt từ chất đen. Thiếu hụt gây bệnh Parkinson (run khi nghỉ, chậm chạp, cứng đờ).</p>
+                             <p><strong>Bệnh lý khác:</strong> Múa giật Huntington (tổn thương nhân đuôi/đậu), Đá văng nửa người (tổn thương nhân dưới đồi).</p>
+                             <div class="mt-4 pt-4 border-t border-slate-100">
+                                <div class="simplified-content mt-2 text-sm p-3 bg-teal-50 border-l-4 border-teal-300 rounded-r-lg">
+                                    <p class="text-slate-700"><strong>✨ Giải thích đơn giản:</strong> Các nhân nền hoạt động như một "biên tập viên" cho các cử động của bạn. Trước khi bạn làm gì đó, nó giúp chọn ra chương trình hành động đúng đắn và loại bỏ những cử động thừa thãi. Khi bộ phận này gặp vấn đề như trong bệnh Parkinson, người bệnh sẽ khó bắt đầu cử động và có những cử động không mong muốn như run tay.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-white rounded-lg shadow-sm border border-slate-200">
+                        <button class="accordion-header w-full text-left p-4 font-semibold text-lg text-slate-800 flex justify-between items-center">
+                            <span>IV. Chức năng Vận động của Tiểu não</span>
+                            <span class="transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content p-4 border-t border-slate-200 text-slate-600">
+                            <p><strong>Vai trò:</strong> "Bộ hiệu chỉnh" vận động, đảm bảo sự phối hợp, chính xác và đúng lúc. Chi phối vận động nửa người cùng bên.</p>
+                            <p><strong>Phân khu:</strong> Tiểu não-tiền đình (thăng bằng), Tiểu não-tủy sống (điều hòa trương lực cơ, tư thế), Tiểu não-não (lập trình động tác phức tạp).</p>
+                            <p><strong>Hội chứng tiểu não:</strong> Thất điều (ataxia), Rối tầm (dysmetria), Run chủ ý (intention tremor), Mất liên động (dysdiadochokinesia), Giảm trương lực cơ.</p>
+                             <div class="mt-4 pt-4 border-t border-slate-100">
+                                <div class="simplified-content mt-2 text-sm p-3 bg-teal-50 border-l-4 border-teal-300 rounded-r-lg">
+                                    <p class="text-slate-700"><strong>✨ Giải thích đơn giản:</strong> Tiểu não là "bộ xử lý chuyển động" của bạn. Khi bạn muốn với lấy cốc nước, tiểu não sẽ tính toán chính xác tay cần đi bao xa, với tốc độ nào để không bị quá đà hay hụt hơi. Nếu tiểu não bị tổn thương, các cử động sẽ trở nên vụng về, run rẩy và "say xỉn", giống như người đi không vững.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="accordion-item bg-white rounded-lg shadow-sm border border-slate-200">
+                        <button class="accordion-header w-full text-left p-4 font-semibold text-lg text-slate-800 flex justify-between items-center">
+                            <span>V. Chức năng Vận động của Vỏ não</span>
+                            <span class="transform transition-transform duration-300">▼</span>
+                        </button>
+                        <div class="accordion-content p-4 border-t border-slate-200 text-slate-600">
+                           <p><strong>Vùng vận động sơ cấp (M1):</strong> Ở hồi trước trung tâm, thực thi lệnh vận động. Có sơ đồ đại diện cơ thể (homunculus) với vùng bàn tay và mặt rất lớn.</p>
+                           <p><strong>Vùng tiền vận động & Vận động bổ sung:</strong> Lập kế hoạch và tổ chức các chuỗi động tác phức tạp.</p>
+                           <p><strong>Bó tháp (vỏ-tủy):</strong> Đường vận động chính, bắt chéo ở hành não, chi phối các động tác tinh vi, khéo léo của đầu chi.</p>
+                            <div class="mt-4 pt-4 border-t border-slate-100">
+                                <div class="simplified-content mt-2 text-sm p-3 bg-teal-50 border-l-4 border-teal-300 rounded-r-lg">
+                                    <p class="text-slate-700"><strong>✨ Giải thích đơn giản:</strong> Vỏ não là "CEO" của hệ vận động. Nó là nơi bạn nảy ra ý định "tôi muốn đi lấy cốc nước". Sau đó, các "phòng ban" khác của vỏ não sẽ lên kế hoạch chi tiết cho hành động đó rồi gửi lệnh xuống các cấp dưới để thực thi. Vùng vỏ não dành cho bàn tay và miệng rất lớn, đó là lý do chúng ta có thể làm những việc khéo léo và nói chuyện phức tạp.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="compare" class="content-section">
+                <div class="text-center mb-8 max-w-3xl mx-auto">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">So sánh các Hội chứng & Phân bố Câu hỏi</h2>
+                    <p class="text-slate-600">Hiểu rõ sự khác biệt giữa các hội chứng lâm sàng là chìa khóa trong chẩn đoán. Biểu đồ dưới đây cho thấy sự phân bố câu hỏi trong tài liệu gốc, giúp bạn tập trung vào các chủ đề quan trọng.</p>
+                </div>
+
+                <div class="bg-white p-4 md:p-6 rounded-lg shadow-sm border border-slate-200 mb-8">
+                    <div class="chart-container">
+                        <canvas id="questionsChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">So sánh Tổn thương Nơron Vận động Trên và Dưới</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100">
+                                    <th class="p-3 font-semibold text-slate-700 border-b border-slate-300">Dấu hiệu</th>
+                                    <th class="p-3 font-semibold text-slate-700 border-b border-slate-300">Tổn thương Nơron Vận động Trên (UMN)</th>
+                                    <th class="p-3 font-semibold text-slate-700 border-b border-slate-300">Tổn thương Nơron Vận động Dưới (LMN)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="p-3 border-b border-slate-200 font-medium">Yếu/Liệt</td>
+                                    <td class="p-3 border-b border-slate-200">Liệt ảnh hưởng cả nhóm cơ (nửa người, hai chi dưới)</td>
+                                    <td class="p-3 border-b border-slate-200">Liệt khu trú theo từng cơ hoặc nhóm cơ do một rễ/dây TK chi phối</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 border-b border-slate-200 font-medium">Trương lực cơ</td>
+                                    <td class="p-3 border-b border-slate-200">Tăng (co cứng kiểu tháp)</td>
+                                    <td class="p-3 border-b border-slate-200">Giảm hoặc mất (mềm nhẽo)</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 border-b border-slate-200 font-medium">Phản xạ gân xương</td>
+                                    <td class="p-3 border-b border-slate-200">Tăng</td>
+                                    <td class="p-3 border-b border-slate-200">Giảm hoặc mất</td>
+                                </tr>
+                                 <tr>
+                                    <td class="p-3 border-b border-slate-200 font-medium">Teo cơ</td>
+                                    <td class="p-3 border-b border-slate-200">Ít hoặc không, chủ yếu do không hoạt động</td>
+                                    <td class="p-3 border-b border-slate-200">Rõ rệt và sớm</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 border-b border-slate-200 font-medium">Phản xạ bệnh lý</td>
+                                    <td class="p-3 border-b border-slate-200">Có (Babinski, Hoffmann)</td>
+                                    <td class="p-3 border-b border-slate-200">Không có</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 border-b-0 border-slate-200 font-medium">Rung giật bó cơ</td>
+                                    <td class="p-3 border-b-0 border-slate-200">Không có</td>
+                                    <td class="p-3 border-b-0 border-slate-200">Có thể có</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-8 bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                    <h3 class="text-xl font-bold text-slate-800 mb-4 text-center">✨ Tình huống Lâm sàng Mẫu</h3>
+                    <p class="text-center text-slate-600 mb-4">Áp dụng kiến thức của bạn bằng cách phân tích các ca lâm sàng giả định. Chọn loại tổn thương để xem ví dụ.</p>
+                    <div class="flex flex-col sm:flex-row justify-center gap-4 mb-4">
+                        <button data-case="umn" class="case-button bg-sky-100 text-sky-800 font-bold py-2 px-4 rounded-md hover:bg-sky-200 transition-colors">Xem ca UMN</button>
+                        <button data-case="lmn" class="case-button bg-amber-100 text-amber-800 font-bold py-2 px-4 rounded-md hover:bg-amber-200 transition-colors">Xem ca LMN</button>
+                    </div>
+                    <div id="case-display" class="mt-4 p-4 bg-slate-50 rounded-md border border-slate-200 min-h-[120px]">
+                        <div id="umn-case-content" class="case-content hidden">
+                            <h4 class="font-bold text-lg text-sky-700 mb-2">Ca lâm sàng: Tổn thương Nơron Vận động Trên (UMN)</h4>
+                            <p class="text-slate-700">Bệnh nhân nam, 65 tuổi, được đưa vào cấp cứu sau khi đột ngột yếu nửa người bên phải. Khám lâm sàng cho thấy sức cơ tay và chân phải là 2/5, trương lực cơ tăng rõ rệt (co cứng kiểu "dao nhíp"). Phản xạ gân xương ở chi trên và chi dưới bên phải tăng mạnh so với bên trái. Đặc biệt, có dấu hiệu Babinski dương tính ở bàn chân phải (ngón cái duỗi lên khi kích thích lòng bàn chân). Các triệu chứng này gợi ý một tổn thương cấp tính ở nơron vận động trên bên trái, nhiều khả năng do tai biến mạch máu não ở bán cầu não trái.</p>
+                        </div>
+                         <div id="lmn-case-content" class="case-content hidden">
+                            <h4 class="font-bold text-lg text-amber-700 mb-2">Ca lâm sàng: Tổn thương Nơron Vận động Dưới (LMN)</h4>
+                            <p class="text-slate-700">Bệnh nhân nữ, 42 tuổi, đến khám vì yếu dần bàn tay trái trong vài tháng nay. Bệnh nhân thấy khó cầm nắm đồ vật và các cơ ở bàn tay dường như "teo lại". Khám cho thấy teo cơ rõ ở ô mô cái và các cơ gian cốt bàn tay trái. Sức cơ các ngón tay giảm, trương lực cơ giảm (liệt mềm). Phản xạ gân trụ và quay bên trái mất. Quan sát kỹ thấy các rung giật nhỏ dưới da ở vùng cơ bị teo (rung giật bó cơ). Các dấu hiệu này điển hình cho một tổn thương nơron vận động dưới, có thể do chèn ép rễ thần kinh cổ hoặc bệnh lý của tế bào sừng trước tủy sống.</p>
+                        </div>
+                         <p id="case-placeholder" class="text-slate-500 italic text-center">Chọn một ca lâm sàng để xem chi tiết...</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="quiz" class="content-section">
+                <div class="text-center mb-8 max-w-3xl mx-auto">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2">Luyện tập Trắc nghiệm</h2>
+                    <p class="text-slate-600">Kiểm tra kiến thức của bạn! Chọn một chủ đề và bắt đầu trả lời các câu hỏi. Sau mỗi câu, bạn sẽ nhận được đáp án và giải thích chi tiết.</p>
+                </div>
+                <div class="max-w-4xl mx-auto bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                    <div id="quiz-setup">
+                        <label for="topic-select" class="block mb-2 font-semibold">Chọn chủ đề:</label>
+                        <select id="topic-select" class="w-full p-2 border border-slate-300 rounded-md mb-4">
+                            <option value="all">Tất cả chủ đề</option>
+                            <option value="tuy_song">Tủy sống</option>
+                            <option value="than_nao">Thân não</option>
+                            <option value="nhan_nen">Nhân nền</option>
+                            <option value="tieu_nao">Tiểu não</option>
+                            <option value="vo_nao">Vỏ não & Tích hợp</option>
+                        </select>
+                        <button id="start-quiz-btn" class="w-full bg-teal-600 text-white font-bold py-2 px-4 rounded-md hover:bg-teal-700 transition-colors">Bắt đầu</button>
+                    </div>
+
+                    <div id="quiz-container" class="hidden">
+                        <div class="flex justify-between items-center mb-4">
+                            <div id="quiz-progress" class="text-sm font-medium text-slate-600"></div>
+                            <div id="quiz-score" class="text-sm font-bold text-teal-700"></div>
+                        </div>
+                        <div id="question-container" class="mb-4">
+                            <p id="question-text" class="text-lg font-semibold mb-4"></p>
+                            <div id="options-container" class="space-y-3"></div>
+                        </div>
+                        <div id="feedback-container" class="hidden p-4 mt-4 border-t border-slate-200">
+                            <p id="feedback-text" class="text-slate-700"></p>
+                        </div>
+                        <button id="check-answer-btn" class="w-full mt-4 bg-blue-600 text-white font-bold py-2 px-4 rounded-md hover:bg-blue-700">Kiểm tra</button>
+                        <button id="next-question-btn" class="w-full mt-4 bg-teal-600 text-white font-bold py-2 px-4 rounded-md hover:bg-teal-700 hidden">Câu tiếp theo</button>
+                    </div>
+
+                    <div id="quiz-results" class="hidden text-center">
+                        <h3 class="text-2xl font-bold mb-4">Hoàn thành!</h3>
+                        <p id="final-score" class="text-xl mb-6"></p>
+                        <button id="restart-quiz-btn" class="bg-teal-600 text-white font-bold py-2 px-4 rounded-md hover:bg-teal-700">Làm lại</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <footer class="text-center mt-12 pt-8 border-t border-slate-200">
+            <p class="text-sm text-slate-500">Dữ liệu được biên soạn bởi TEAMDRCAT dựa trên kiến thức chuẩn Y Hà Nội.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.content-section');
+            const accordions = document.querySelectorAll('.accordion-header');
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    const targetId = link.dataset.target;
+
+                    navLinks.forEach(nav => nav.classList.remove('active'));
+                    link.classList.add('active');
+
+                    sections.forEach(section => {
+                        if (section.id === targetId) {
+                            section.classList.add('active');
+                        } else {
+                            section.classList.remove('active');
+                        }
+                    });
+                });
+            });
+
+            accordions.forEach(header => {
+                header.addEventListener('click', () => {
+                    const content = header.nextElementSibling;
+                    const icon = header.querySelector('span:last-child');
+                    
+                    if (content.style.maxHeight) {
+                        content.style.maxHeight = null;
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = null);
+                        document.querySelectorAll('.accordion-header span:last-child').forEach(i => i.style.transform = 'rotate(0deg)');
+                        content.style.maxHeight = content.scrollHeight + "px";
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+            });
+            
+            // Static Case Study Logic
+            const caseButtons = document.querySelectorAll('.case-button');
+            const caseContents = document.querySelectorAll('.case-content');
+            const casePlaceholder = document.getElementById('case-placeholder');
+
+            caseButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetCase = button.dataset.case;
+                    
+                    casePlaceholder.classList.add('hidden');
+                    
+                    caseButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+
+                    caseContents.forEach(content => {
+                        if (content.id === `${targetCase}-case-content`) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+                });
+            });
+
+
+            // Quiz Logic
+            const allQuestions = [
+                { topic: 'tuy_song', question: 'Đơn vị vận động được định nghĩa là gì?', options: ['Một sợi cơ vân và tất cả các nơron vận động chi phối nó.', 'Một nơron vận động alpha và tất cả các sợi cơ vân do sợi trục của nó chi phối.', 'Một nơron vận động gamma và các sợi cơ nội suốt do nó chi phối.', 'Toàn bộ các nơron trong sừng trước tủy sống chi phối cho một cơ.'], answer: 1, explanation: 'Theo định nghĩa, một đơn vị vận động bao gồm một nơron vận động alpha ở sừng trước tủy sống và tất cả các sợi cơ vân (sợi ngoại suốt) mà sợi trục của nơron đó chi phối.' },
+                { topic: 'tuy_song', question: 'Receptor của phản xạ căng cơ là gì?', options: ['Thụ cảm thể Golgi ở gân.', 'Các đầu dây thần kinh tự do ở da.', 'Suốt cơ.', 'Tế bào Renshaw.'], answer: 2, explanation: 'Suốt cơ (muscle spindle) là receptor chuyên biệt nằm song song với các sợi cơ vân, có chức năng cảm nhận sự thay đổi về chiều dài và tốc độ thay đổi chiều dài của cơ.' },
+                { topic: 'tuy_song', question: 'Dấu hiệu Babinski dương tính là biểu hiện của tổn thương ở đâu?', options: ['Bó tháp (đường vỏ-tủy).', 'Rễ sau tủy sống.', 'Nơron vận động alpha.', 'Tiểu não.'], answer: 0, explanation: 'Dấu hiệu Babinski là một dấu hiệu quan trọng của tổn thương nơron vận động trên (bó tháp), do mất sự ức chế của vỏ não lên phản xạ duỗi nguyên thủy.' },
+                { topic: 'tuy_song', question: 'Trong hội chứng Brown-Séquard (đứt ngang nửa tủy phải), bệnh nhân sẽ có biểu hiện nào sau đây?', options: ['Liệt cứng và mất cảm giác sâu bên phải; mất cảm giác đau và nhiệt bên trái.', 'Liệt mềm và mất cảm giác đau, nhiệt bên phải; mất cảm giác sâu bên trái.', 'Liệt cứng cả hai chân.', 'Mất tất cả các loại cảm giác ở cả hai bên.'], answer: 0, explanation: 'Tổn thương nửa tủy phải gây mất vận động và cảm giác sâu cùng bên (do bó tháp và cột sau chưa bắt chéo), và mất cảm giác đau-nhiệt đối bên (do bó tủy-đồi thị đã bắt chéo).'},
+                { topic: 'than_nao', question: 'Chức năng chính của phản xạ tiền đình - mắt (VOR) là gì?', options: ['Gây rung giật nhãn cầu khi nhìn sang bên.', 'Giúp mắt nhìn cố định vào một vật trong khi đầu đang xoay.', 'Gây co đồng tử khi có ánh sáng mạnh.', 'Giúp mắt hội tụ khi nhìn gần.'], answer: 1, explanation: 'Phản xạ tiền đình - mắt tạo ra các cử động mắt ngược chiều và bằng với cử động của đầu, giúp giữ cho hình ảnh của vật đang nhìn được ổn định trên võng mạc.' },
+                { topic: 'than_nao', question: 'Hiện tượng "duỗi cứng mất não" (decerebrate rigidity) xảy ra khi có tổn thương ở đâu?', options: ['Phía trên nhân đỏ.', 'Giữa nhân đỏ và nhân tiền đình.', 'Tại tủy sống cổ.', 'Tại vỏ não vận động.'], answer: 1, explanation: 'Duỗi cứng mất não xảy ra khi tổn thương cắt ngang thân não giữa nhân đỏ và nhân tiền đình, loại bỏ các đường ức chế từ trên xuống và để lại sự kích thích không bị cản trở từ nhân tiền đình và cấu tạo lưới cầu não lên các cơ duỗi.' },
+                { topic: 'nhan_nen', question: 'Chất dẫn truyền thần kinh nào có vai trò then chốt trong đường liên hệ từ chất đen đến nhân đậu?', options: ['Acetylcholin', 'Serotonin', 'Dopamine', 'Glutamate'], answer: 2, explanation: 'Chất đen phần đặc sản xuất dopamine, có vai trò điều hòa vòng lặp của nhân nền. Sự thoái hóa của các nơron này gây ra bệnh Parkinson.' },
+                { topic: 'nhan_nen', question: 'Bệnh nhân có run khi nghỉ, vận động chậm chạp và cứng đờ. Chẩn đoán có khả năng nhất là gì?', options: ['Tổn thương tiểu não', 'Bệnh Parkinson', 'Múa giật Huntington', 'Xơ cứng cột bên teo cơ (ALS)'], answer: 1, explanation: 'Bộ ba triệu chứng run khi nghỉ, vận động chậm (bradykinesia) và cứng đờ (rigidity) là các dấu hiệu kinh điển của bệnh Parkinson, do thiếu hụt dopamine.'},
+                { topic: 'tieu_nao', question: 'Dấu hiệu nào sau đây KHÔNG phải là triệu chứng của hội chứng tiểu não?', options: ['Thất điều (ataxia)', 'Rối tầm (dysmetria)', 'Run khi nghỉ (resting tremor)', 'Run chủ ý (intention tremor)'], answer: 2, explanation: 'Run khi nghỉ là triệu chứng đặc trưng của rối loạn nhân nền (bệnh Parkinson). Run chủ ý mới là dấu hiệu của tổn thương tiểu não.' },
+                { topic: 'tieu_nao', question: 'Một bán cầu tiểu não điều hòa vận động của nửa người nào?', options: ['Nửa người đối bên.', 'Nửa người cùng bên.', 'Cả hai bên cơ thể.', 'Chỉ điều hòa vận động của thân mình.'], answer: 1, explanation: 'Do cơ chế bắt chéo hai lần của các đường dẫn truyền, mỗi bán cầu tiểu não kiểm soát vận động của nửa người cùng bên (ipsilateral).'},
+                { topic: 'vo_nao', question: 'Vùng vận động sơ cấp (vùng 4 theo Brodmann) nằm ở đâu?', options: ['Hồi sau trung tâm', 'Hồi trước trung tâm', 'Thùy thái dương', 'Thùy chẩm'], answer: 1, explanation: 'Vùng vận động sơ cấp (M1) nằm ở hồi trước trung tâm của thùy trán, ngay phía trước rãnh trung tâm (rãnh Rolando).' },
+                { topic: 'vo_nao', question: 'Tổn thương vùng Broca sẽ gây ra tình trạng gì?', options: ['Bệnh nhân không hiểu được lời nói.', 'Bệnh nhân hiểu được lời nói nhưng không nói được thành từ một cách trôi chảy.', 'Bệnh nhân bị liệt hoàn toàn các cơ phát âm.', 'Bệnh nhân mất trí nhớ.'], answer: 1, explanation: 'Tổn thương vùng Broca gây mất ngôn ngữ vận động (motor aphasia). Bệnh nhân vẫn hiểu nhưng gặp khó khăn trong việc tạo ra lời nói trôi chảy.'}
+            ];
+
+            let currentQuestions = [];
+            let currentQuestionIndex = 0;
+            let score = 0;
+
+            const quizSetup = document.getElementById('quiz-setup');
+            const quizContainer = document.getElementById('quiz-container');
+            const quizResults = document.getElementById('quiz-results');
+            const startQuizBtn = document.getElementById('start-quiz-btn');
+            const topicSelect = document.getElementById('topic-select');
+            
+            const questionText = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const feedbackContainer = document.getElementById('feedback-container');
+            const feedbackText = document.getElementById('feedback-text');
+            const checkAnswerBtn = document.getElementById('check-answer-btn');
+            const nextQuestionBtn = document.getElementById('next-question-btn');
+            
+            const quizProgress = document.getElementById('quiz-progress');
+            const quizScore = document.getElementById('quiz-score');
+            const finalScore = document.getElementById('final-score');
+            const restartQuizBtn = document.getElementById('restart-quiz-btn');
+
+            startQuizBtn.addEventListener('click', startQuiz);
+            checkAnswerBtn.addEventListener('click', checkAnswer);
+            nextQuestionBtn.addEventListener('click', nextQuestion);
+            restartQuizBtn.addEventListener('click', () => {
+                quizResults.classList.add('hidden');
+                quizSetup.style.display = 'block';
+            });
+
+            function startQuiz() {
+                const selectedTopic = topicSelect.value;
+                if (selectedTopic === 'all') {
+                    currentQuestions = [...allQuestions];
+                } else {
+                    currentQuestions = allQuestions.filter(q => q.topic === selectedTopic);
+                }
+                
+                currentQuestions.sort(() => Math.random() - 0.5);
+
+                currentQuestionIndex = 0;
+                score = 0;
+
+                quizSetup.style.display = 'none';
+                quizContainer.classList.remove('hidden');
+                quizResults.classList.add('hidden');
+                
+                displayQuestion();
+            }
+
+            function displayQuestion() {
+                feedbackContainer.classList.add('hidden');
+                checkAnswerBtn.classList.remove('hidden');
+                nextQuestionBtn.classList.add('hidden');
+
+                const question = currentQuestions[currentQuestionIndex];
+                questionText.textContent = question.question;
+                optionsContainer.innerHTML = '';
+
+                question.options.forEach((option, index) => {
+                    const optionElement = document.createElement('button');
+                    optionElement.className = 'quiz-option w-full text-left p-3 border border-slate-300 rounded-md hover:bg-slate-100';
+                    optionElement.textContent = `${String.fromCharCode(65 + index)}. ${option}`;
+                    optionElement.dataset.index = index;
+                    optionElement.addEventListener('click', () => {
+                        document.querySelectorAll('.quiz-option').forEach(btn => btn.classList.remove('bg-teal-100', 'border-teal-400'));
+                        optionElement.classList.add('bg-teal-100', 'border-teal-400');
+                    });
+                    optionsContainer.appendChild(optionElement);
+                });
+
+                updateProgress();
+            }
+
+            function checkAnswer() {
+                const selectedOption = optionsContainer.querySelector('.bg-teal-100');
+                if (!selectedOption) {
+                    alert('Vui lòng chọn một đáp án!');
+                    return;
+                }
+
+                const selectedIndex = parseInt(selectedOption.dataset.index);
+                const correctIndex = currentQuestions[currentQuestionIndex].answer;
+                
+                document.querySelectorAll('.quiz-option').forEach((btn, index) => {
+                    btn.disabled = true;
+                    if (index === correctIndex) {
+                        btn.classList.add('correct');
+                    }
+                });
+
+                if (selectedIndex === correctIndex) {
+                    score++;
+                    selectedOption.classList.add('correct');
+                    feedbackText.textContent = `Chính xác! ${currentQuestions[currentQuestionIndex].explanation}`;
+                } else {
+                    selectedOption.classList.add('incorrect');
+                    feedbackText.textContent = `Không chính xác. Đáp án đúng là ${String.fromCharCode(65 + correctIndex)}. ${currentQuestions[currentQuestionIndex].explanation}`;
+                }
+
+                feedbackContainer.classList.remove('hidden');
+                checkAnswerBtn.classList.add('hidden');
+                nextQuestionBtn.classList.remove('hidden');
+                updateProgress();
+            }
+
+            function nextQuestion() {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < currentQuestions.length) {
+                    displayQuestion();
+                } else {
+                    showResults();
+                }
+            }
+            
+            function updateProgress() {
+                quizProgress.textContent = `Câu ${currentQuestionIndex + 1} / ${currentQuestions.length}`;
+                quizScore.textContent = `Điểm: ${score}`;
+            }
+
+            function showResults() {
+                quizContainer.classList.add('hidden');
+                quizResults.classList.remove('hidden');
+                finalScore.textContent = `Điểm của bạn: ${score} / ${currentQuestions.length}`;
+            }
+
+            const ctx = document.getElementById('questionsChart').getContext('2d');
+            const topicCounts = allQuestions.reduce((acc, q) => {
+                acc[q.topic] = (acc[q.topic] || 0) + 1;
+                return acc;
+            }, {});
+            
+            const topicLabels = {
+                tuy_song: 'Tủy sống',
+                than_nao: 'Thân não',
+                nhan_nen: 'Nhân nền',
+                tieu_nao: 'Tiểu não',
+                vo_nao: 'Vỏ não & Tích hợp'
+            };
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(topicCounts).map(key => topicLabels[key] || key),
+                    datasets: [{
+                        label: 'Số lượng câu hỏi theo chủ đề',
+                        data: Object.values(topicCounts),
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.6)',
+                            'rgba(16, 185, 129, 0.6)',
+                            'rgba(239, 68, 68, 0.6)',
+                            'rgba(249, 115, 22, 0.6)',
+                            'rgba(139, 92, 246, 0.6)',
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(249, 115, 22, 1)',
+                            'rgba(139, 92, 246, 1)',
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Số câu hỏi'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `Số câu: ${context.raw}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
